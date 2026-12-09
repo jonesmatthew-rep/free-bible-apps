@@ -3,18 +3,19 @@
 A small Cloudflare Worker behind wordandlamp.app's Contact and "Have an app idea?" forms. Each submission is
 saved to a database, then emailed to Matt. Both are on Cloudflare's free plan.
 
-- Forms post to `https://forms.davarhebrew.app/submit`
-- The list of everything received: `https://forms.davarhebrew.app/admin`
-- Status check: `https://forms.davarhebrew.app/health`
+- Forms post to `https://forms.wordandlamp.app/submit`
+- The list of everything received: `https://forms.wordandlamp.app/admin`
+- Status check: `https://forms.wordandlamp.app/health`
 
 ## One-time setup
 
 1. **Deploy**: Cloudflare dashboard → Workers & Pages → Create → Import a repository → pick this
    repository, set the root directory to `worker`, and deploy. Every push to GitHub then redeploys it.
    The first deploy creates the database by itself.
-2. **Turn on email**: in the dashboard, open **davarhebrew.app** → Email → set up sending
-   (Email Service / Email Routing) and add the DNS records it offers. Then add your own inbox as a
-   **destination address** and click the link in the confirmation email.
+2. **Turn on email** (done 2026-12-09): in the dashboard, Compute → Email Service. Under **Email Routing**,
+   wordandlamp.app has its DNS records added and the inbox is a verified **destination address**. Under
+   **Email Sending**, wordandlamp.app is onboarded. On the free plan, mail can only go to verified
+   destination addresses, which is all this needs.
 3. **Add the secrets**: open the `free-bible-apps-forms` Worker → Settings → Variables and Secrets → Add,
    type **Secret**:
    - `MAIL_TO` — the inbox that should receive submissions (the address confirmed in step 2)

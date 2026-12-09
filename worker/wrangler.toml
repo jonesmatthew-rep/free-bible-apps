@@ -2,8 +2,8 @@ name = "free-bible-apps-forms"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
 
-# The forms answer at https://forms.davarhebrew.app
-routes = [{ pattern = "forms.davarhebrew.app", custom_domain = true }]
+# The forms answer at https://forms.wordandlamp.app
+routes = [{ pattern = "forms.wordandlamp.app", custom_domain = true }]
 
 # Where submissions are saved. Cloudflare creates this database on the first deploy.
 [[d1_databases]]
@@ -22,7 +22,7 @@ simple = { limit = 5, period = 60 }
 
 [vars]
 # The address notifications are sent from. Its domain must have email turned on in Cloudflare.
-MAIL_FROM = "forms@davarhebrew.app"
+MAIL_FROM = "forms@wordandlamp.app"
 
 # Set these in the Cloudflare dashboard (Settings > Variables and Secrets), never here:
 #   MAIL_TO          (secret) the inbox that receives submissions

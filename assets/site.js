@@ -1,7 +1,7 @@
 /* Word & Lamp — theme switch, phone menu, and the two forms. */
 (function () {
   // Where the forms send to (the Cloudflare Worker in /worker). Change here if the address ever moves.
-  var FORMS_URL = "https://forms.davarhebrew.app";
+  var FORMS_URL = "https://forms.wordandlamp.app";
   // Optional Cloudflare Turnstile site key. Leave empty unless spam becomes a problem (see worker/README.md).
   var TURNSTILE_SITE_KEY = "";
 
