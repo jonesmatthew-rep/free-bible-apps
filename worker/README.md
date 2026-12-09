@@ -1,6 +1,6 @@
 # Forms backend
 
-A small Cloudflare Worker behind the site's Contact and "Have an app idea?" forms. Each submission is
+A small Cloudflare Worker behind wordandlamp.app's Contact and "Have an app idea?" forms. Each submission is
 saved to a database, then emailed to Matt. Both are on Cloudflare's free plan.
 
 - Forms post to `https://forms.davarhebrew.app/submit`

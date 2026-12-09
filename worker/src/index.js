@@ -1,4 +1,4 @@
-// Free Bible Apps forms (Cloudflare Worker).
+// Word & Lamp forms (Cloudflare Worker).
 // The site's Contact and "Have an app idea?" forms post here. Each submission is saved to the D1
 // database first, then emailed to Matt. If the email fails, the submission is still in the list at /admin.
 //
@@ -6,9 +6,10 @@
 // Vars (wrangler.toml): MAIL_FROM.
 
 const ALLOWED_ORIGINS = [
+  "https://wordandlamp.app",
+  "https://www.wordandlamp.app",
   "https://jonesmatthew-rep.github.io",
   "http://localhost:8080"
-  // Add the site's own domain here once it is registered, with and without www.
 ];
 
 // name: [max length, required]
@@ -48,7 +49,7 @@ async function sha(text) {
 async function submit(request, env, cors) {
   const reply = (status, body) => json(status, body, cors);
   const origin = request.headers.get("Origin") || "";
-  if (!ALLOWED_ORIGINS.includes(origin)) return reply(403, { error: "This form only works from the Free Bible Apps site." });
+  if (!ALLOWED_ORIGINS.includes(origin)) return reply(403, { error: "This form only works from the Word & Lamp site." });
   if (!env.DB) return reply(503, { error: "The form isn't connected yet. Please try again later." });
 
   if (env.FORM_LIMITER) {
@@ -100,7 +101,7 @@ async function submit(request, env, cors) {
         to: env.MAIL_TO,
         from: env.MAIL_FROM,
         replyTo: v.email,
-        subject: `${form.label} from ${v.name.replace(/[\r\n]+/g, " ").slice(0, 80)} (Free Bible Apps)`,
+        subject: `${form.label} from ${v.name.replace(/[\r\n]+/g, " ").slice(0, 80)} (Word & Lamp)`,
         text: `${lines.join("\n\n")}\n\n--\nReply to this email to answer ${v.name}.\nAll submissions: ${adminUrl}`
       });
       await env.DB.prepare("UPDATE submissions SET emailed = 1 WHERE id = ?").bind(id).run();

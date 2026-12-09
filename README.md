@@ -1,6 +1,6 @@
-# Free Bible Apps
+# Word & Lamp
 
-The home site for Matt Jones's free Bible apps: [Davar](https://davarhebrew.app) (Biblical Hebrew) and
+[wordandlamp.app](https://wordandlamp.app): the home site for Matt Jones's free Bible apps: [Davar](https://davarhebrew.app) (Biblical Hebrew) and
 [Bible Lesson Manager](https://biblelesson.app). Plain HTML and CSS on GitHub Pages; every push to `main` republishes it.
 
 ## Files
@@ -29,8 +29,7 @@ Add a `src/<app>.html` page, a card in `src/home.html`, and a line in `NAV` in `
 
 Run `python3 -m http.server 8080` in this folder and open http://localhost:8080.
 
-## Moving to its own domain
+## Domain
 
-1. Add a `CNAME` file here containing the domain, and set the same domain under the repo's Settings → Pages.
-2. In Cloudflare DNS, point the domain at GitHub Pages (same records Davar uses).
-3. Add the domain to `ALLOWED_ORIGINS` in `worker/src/index.js`.
+The `CNAME` file tells GitHub Pages to serve the site at wordandlamp.app. The same domain is listed in
+`ALLOWED_ORIGINS` in `worker/src/index.js` so the forms accept posts from it.

@@ -6,7 +6,7 @@ In page bodies, {root} becomes the path back to the site's top folder and {give}
 import pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SITE = "Free Bible Apps"
+SITE = "Word &amp; Lamp"
 GIVE = "https://paypal.me/JonesMatthewS"
 NAV = [("davar/", "Davar", "davar"), ("lesson-manager/", "Bible Lesson Manager", "blm"),
        ("app-idea/", "Have an app idea?", "idea"), ("contact/", "Contact", "contact")]
@@ -22,6 +22,8 @@ LAYOUT = """<!doctype html>
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="{site}">
+<link rel="canonical" href="https://wordandlamp.app/{canon}">
 <meta name="theme-color" content="#EDF1F6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0D1524" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{root}assets/img/favicon.svg" type="image/svg+xml">
@@ -32,7 +34,7 @@ LAYOUT = """<!doctype html>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head"><div class="wrap">
-  <a class="brand" href="{root}{home}">{site}<small>by Matt Jones</small></a>
+  <a class="brand" href="{root}{home}">{site}<small>Free Bible apps by Matt Jones</small></a>
   <nav class="nav" id="nav" aria-label="Main">{nav}</nav>
   <div class="head-actions">
     <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch between light and dark">
@@ -50,7 +52,7 @@ LAYOUT = """<!doctype html>
 </main>
 <footer class="site-foot"><div class="wrap">
   <div>
-    <p><b>{site}</b>, made by Matt Jones, a Sunday school teacher in Ohio.</p>
+    <p><b>{site}</b>: free Bible apps made by Matt Jones, a Sunday school teacher in Ohio.</p>
     <p>Gifts go to Matt personally, not to a registered charity, so they aren't tax-deductible.</p>
     <p>&copy; 2026 Matt Jones</p>
   </div>
@@ -67,13 +69,14 @@ def build():
         meta = dict(re.match(r"(\w+):\s*(.*)", line).groups() for line in head.strip().splitlines())
         out = ROOT / meta["path"]
         depth = len(pathlib.PurePosixPath(meta["path"]).parts) - 1
-        root = "../" * depth
+        root = "/" if meta["path"] == "404.html" else "../" * depth
         # Links to folders end in "/" so they work on GitHub Pages; from the top page the home link is "./".
         nav = "".join('<a href="{}{}"{}>{}</a>'.format(root, href, ' aria-current="page"' if meta.get("nav") == key else "", label)
                       for href, label, key in NAV)
         footnav = "".join('<a href="{}{}">{}</a>'.format(root, href, label) for href, label, _ in NAV)
         body = body.replace("{root}", root).replace("{give}", GIVE).replace("{heart}", HEART)
-        html = LAYOUT.format(title=meta["title"], desc=meta["desc"], root=root, home="" if root else "./", site=SITE,
+        canon = meta["path"].replace("index.html", "")
+        html = LAYOUT.format(canon=canon, title=meta["title"], desc=meta["desc"], root=root, home="" if root else "./", site=SITE,
                              nav=nav, footnav=footnav, give=GIVE, heart=HEART, body=body.strip())
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(html, encoding="utf-8")

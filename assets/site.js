@@ -1,4 +1,4 @@
-/* Free Bible Apps — theme switch, phone menu, and the two forms. */
+/* Word & Lamp — theme switch, phone menu, and the two forms. */
 (function () {
   // Where the forms send to (the Cloudflare Worker in /worker). Change here if the address ever moves.
   var FORMS_URL = "https://forms.davarhebrew.app";
