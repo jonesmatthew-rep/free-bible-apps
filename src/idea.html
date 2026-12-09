@@ -1,0 +1,26 @@
+title: Have an app idea? | Free Bible Apps
+desc: Suggest a free app you'd like to see built for your church, class, or ministry.
+path: app-idea/index.html
+nav: idea
+---
+<section class="page-hero"><div class="wrap form-page">
+  <div>
+    <h1>Have an app idea?</h1>
+    <p class="lede">Is there a tool your church, class, or ministry keeps wishing existed? Tell me about it.</p>
+    <p>I read every idea. I can't build them all, but the ones that would help the most people may become the next free app here.</p>
+    <p class="small">Ideas you send may be built and shared freely with everyone, the same as the other apps. Your name and email stay private; they go to my email and to a private list only I can see.</p>
+  </div>
+  <div>
+    <form class="card" data-form="idea" novalidate>
+      <div class="field"><label for="i-name">Your name</label><input id="i-name" name="name" autocomplete="name" required maxlength="120"><span class="err" role="alert"></span></div>
+      <div class="field"><label for="i-email">Email <span class="hint">so I can ask questions or tell you if it gets built</span></label><input id="i-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="200"><span class="err" role="alert"></span></div>
+      <div class="field"><label for="i-church">Church or ministry <span class="hint">optional</span></label><input id="i-church" name="church" autocomplete="organization" maxlength="200"></div>
+      <div class="field"><label for="i-idea">The idea <span class="hint">what would the app do?</span></label><textarea id="i-idea" name="idea" required maxlength="5000"></textarea><span class="err" role="alert"></span></div>
+      <div class="field"><label for="i-who">Who is it for? <span class="hint">for example: kids' Sunday school teachers, a prayer team, new believers</span></label><textarea id="i-who" name="audience" required maxlength="2000" style="min-height:90px"></textarea><span class="err" role="alert"></span></div>
+      <div class="hp" aria-hidden="true"><label for="i-website">Leave this empty</label><input id="i-website" name="website" tabindex="-1" autocomplete="off"></div>
+      <div class="form-status" role="alert"></div>
+      <button class="btn solid" type="submit">Send my idea</button>
+    </form>
+    <div class="sent" id="sent" hidden tabindex="-1"><h2>Idea sent</h2><p>Thank you. I'll read it myself, and I'll email you if I have questions or decide to build it.</p><a class="btn" href="{root}">Back to the apps</a></div>
+  </div>
+</div></section>

@@ -1,0 +1,30 @@
+name = "free-bible-apps-forms"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+# The forms answer at https://forms.davarhebrew.app
+routes = [{ pattern = "forms.davarhebrew.app", custom_domain = true }]
+
+# Where submissions are saved. Cloudflare creates this database on the first deploy.
+[[d1_databases]]
+binding = "DB"
+database_name = "free-bible-apps-forms"
+
+# Sends each submission to Matt's inbox.
+[[send_email]]
+name = "EMAIL"
+
+# At most 5 submissions per minute from one visitor.
+[[ratelimits]]
+name = "FORM_LIMITER"
+namespace_id = "1002"
+simple = { limit = 5, period = 60 }
+
+[vars]
+# The address notifications are sent from. Its domain must have email turned on in Cloudflare.
+MAIL_FROM = "forms@davarhebrew.app"
+
+# Set these in the Cloudflare dashboard (Settings > Variables and Secrets), never here:
+#   MAIL_TO          (secret) the inbox that receives submissions
+#   ADMIN_KEY        (secret) the password for the /admin list
+#   TURNSTILE_SECRET (secret, optional) turns on the Turnstile spam check
