@@ -209,7 +209,8 @@ form.card .btn[disabled]{opacity:.6;cursor:default}
 /* Small phones: keep the name, Support and menu on one row */
 @media (max-width:480px){
   .site-head .wrap{gap:10px}
-  .brand{font-size:1.12rem}
+  .brand{font-size:1.2rem}
+  .brand small{display:none}
   .head-actions{gap:6px}
   .head-actions .btn{padding:8px 14px}
   .head-actions .btn svg{display:none}
