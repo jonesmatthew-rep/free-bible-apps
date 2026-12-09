@@ -215,3 +215,6 @@ form.card .btn[disabled]{opacity:.6;cursor:default}
   .head-actions .btn{padding:8px 14px}
   .head-actions .btn svg{display:none}
 }
+
+/* The hidden attribute must win over display rules (the form hides once a message is sent) */
+[hidden]{display:none!important}
