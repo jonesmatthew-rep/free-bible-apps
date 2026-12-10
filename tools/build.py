@@ -54,11 +54,13 @@ LAYOUT = """<!doctype html>
   <div>
     <p><b>{site}</b>: free Bible apps made by Matt Jones, a Sunday school teacher in Ohio.</p>
     <p>Gifts go to Matt personally, not to a registered charity, so they aren't tax-deductible.</p>
-    <p>&copy; 2026 Matt Jones</p>
+    <p>&copy; 2026 Matt Jones. This site counts visits anonymously and uses no cookies.</p>
   </div>
   <nav aria-label="Footer"><a href="{root}{home}">Home</a>{footnav}<a href="{give}" target="_blank" rel="noopener">Support</a></nav>
 </div></footer>
 <script src="{root}assets/site.js" defer></script>
+<!-- Cloudflare Web Analytics: anonymous visit counts, no cookies -->
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "3735527dc86f45e682a7128e05ab51f5"}}'></script>
 </body>
 </html>
 """
