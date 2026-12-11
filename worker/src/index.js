@@ -1,6 +1,6 @@
 // Word & Lamp forms (Cloudflare Worker).
 // The site's Contact and "Have an app idea?" forms post here. Each submission is saved to the D1
-// database first, then emailed to Matt. If the email fails, the submission is still in the list at /admin.
+// database first, then emailed to the site owner. If the email fails, the submission is still in the list at /admin.
 //
 // Secrets (set in the Cloudflare dashboard): MAIL_TO, ADMIN_KEY, TURNSTILE_SECRET (optional).
 // Vars (wrangler.toml): MAIL_FROM.

@@ -1,6 +1,6 @@
 # Word & Lamp
 
-[wordandlamp.app](https://wordandlamp.app): the home site for Matt Jones's free Bible apps: [Davar](https://davarhebrew.app) (Biblical Hebrew) and
+[wordandlamp.app](https://wordandlamp.app): the home site for the Word & Lamp free Bible apps: [Davar](https://davarhebrew.app) (Biblical Hebrew) and
 [Bible Lesson Manager](https://biblelesson.app). Plain HTML and CSS on GitHub Pages; every push to `main` republishes it.
 
 ## Files

@@ -10,7 +10,7 @@ routes = [{ pattern = "forms.wordandlamp.app", custom_domain = true }]
 binding = "DB"
 database_name = "free-bible-apps-forms"
 
-# Sends each submission to Matt's inbox.
+# Sends each submission to the site owner's inbox.
 [[send_email]]
 name = "EMAIL"
 
