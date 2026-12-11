@@ -34,7 +34,7 @@ LAYOUT = """<!doctype html>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head"><div class="wrap">
-  <a class="brand" href="{root}{home}">{site}<small>Free Bible apps by Matt Jones</small></a>
+  <a class="brand" href="{root}{home}">{site}<small>Free Bible apps</small></a>
   <nav class="nav" id="nav" aria-label="Main">{nav}</nav>
   <div class="head-actions">
     <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch between light and dark">
@@ -52,9 +52,9 @@ LAYOUT = """<!doctype html>
 </main>
 <footer class="site-foot"><div class="wrap">
   <div>
-    <p><b>{site}</b>: free Bible apps made by Matt Jones, a Sunday school teacher in Ohio.</p>
-    <p>Gifts go to Matt personally, not to a registered charity, so they aren't tax-deductible.</p>
-    <p>&copy; 2026 Matt Jones. This site counts visits anonymously and uses no cookies.</p>
+    <p><b>{site}</b>: free Bible apps made by a Sunday school teacher in Ohio.</p>
+    <p>Gifts go to the apps' maker personally, not to a registered charity, so they aren't tax-deductible.</p>
+    <p>&copy; 2026 Word &amp; Lamp. This site counts visits anonymously and uses no cookies.</p>
   </div>
   <nav aria-label="Footer"><a href="{root}{home}">Home</a>{footnav}<a href="{give}" target="_blank" rel="noopener">Support</a></nav>
 </div></footer>

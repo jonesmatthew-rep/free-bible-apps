@@ -1,7 +1,7 @@
 # Forms backend
 
 A small Cloudflare Worker behind wordandlamp.app's Contact and "Have an app idea?" forms. Each submission is
-saved to a database, then emailed to Matt. Both are on Cloudflare's free plan.
+saved to a database, then emailed to the site owner. Both are on Cloudflare's free plan.
 
 - Forms post to `https://forms.wordandlamp.app/submit`
 - The list of everything received: `https://forms.wordandlamp.app/admin`
