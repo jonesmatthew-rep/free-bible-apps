@@ -1,0 +1,17 @@
+@import url('https://fonts.googleapis.com/css2?family=Karla:wght@400;600;700&family=Literata:opsz,wght@7..72,600;7..72,700&family=Noto+Serif+Hebrew:wght@400;600&display=block');
+body{margin:0;width:1080px;height:1920px;background:radial-gradient(circle at 50% 55%,#1f3157,#14213A 72%);color:#EDF1F6;font-family:Karla,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.kicker{font-size:44px;color:#F2B632;font-weight:700;letter-spacing:1px;margin:0 80px 30px}
+.heb{font-family:'Noto Serif Hebrew',serif;font-size:260px;line-height:1.2;direction:rtl}
+.heb.s{font-size:96px;margin:0 70px;line-height:1.5}
+.tr{font-size:64px;font-style:italic;opacity:.85;margin-top:10px}
+.en{font-family:Literata,serif;font-size:72px;font-weight:600;margin:30px 90px 0;line-height:1.25}
+.en.s{font-size:54px}
+.ref{font-size:40px;opacity:.75;margin-top:24px}
+.pic{width:620px;border-radius:48px;box-shadow:0 30px 60px rgba(0,0,0,.4);margin-bottom:40px}
+.brand{position:absolute;bottom:90px;left:0;right:0;font-size:38px;opacity:.7}
+.url{background:#F2B632;color:#14213A;font-weight:700;font-size:64px;padding:22px 48px;border-radius:999px;margin-top:40px}
+.icon{width:220px;border-radius:48px;margin-bottom:30px}
+h1{font-family:Literata,serif;font-size:96px;margin:0 70px;line-height:1.15}
+.phone{width:430px;border-radius:50px;border:12px solid #0b1424;box-shadow:0 30px 60px rgba(0,0,0,.45);overflow:hidden;background:#fff}
+.phone img{width:100%;display:block}
+.plus{font-size:60px;color:#F2B632}

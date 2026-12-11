@@ -1,0 +1,7 @@
+[
+{"dur":4,"audio":"w-bereshit.mp3","html":"<div class='kicker'>THE FIRST WORD OF THE BIBLE</div><div class='heb' style='font-size:200px'>בְּרֵאשִׁית</div><div class='tr'>bereshit</div>"},
+{"dur":5,"audio":"reshit.mp3","html":"<div class='heb s' style='font-size:150px'>בְּ <span class='plus'>+</span> רֵאשִׁית</div><div class='en'>in + beginning</div><div class='ref' style='font-size:48px'>“In the beginning”</div>"},
+{"dur":12.5,"audio":"gen1-1.mp3","html":"<div class='kicker'>GENESIS 1:1</div><div class='heb s'>בְּרֵאשִׁית בָּרָא אֱלֹהִים אֵת הַשָּׁמַיִם וְאֵת הָאָרֶץ</div><div class='en s'>In the beginning, God created the heavens and the earth.</div>"},
+{"dur":4,"html":"<div class='kicker'>A NEW YEAR, A NEW BEGINNING</div><h1>Read Genesis 1:1–5 in Hebrew in 20 short lessons</h1>"},
+{"dur":4.5,"html":"<img class='icon' src='davar-icon.png'><h1>Davar</h1><div class='ref'>Free · No ads · No account</div><div class='url'>davarhebrew.app</div>"}
+]
