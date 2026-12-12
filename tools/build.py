@@ -3,7 +3,7 @@
 Run from the repo root:  python3 tools/build.py
 Each src file starts with a few "key: value" lines, then a line of ---, then the page body.
 In page bodies, {root} becomes the path back to the site's top folder and {give} the PayPal link."""
-import pathlib, re
+import datetime, json, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = "Word &amp; Lamp"
@@ -23,7 +23,13 @@ LAYOUT = """<!doctype html>
 <meta property="og:description" content="{desc}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="{site}">
-<link rel="canonical" href="https://wordandlamp.app/{canon}">
+<meta property="og:url" content="https://wordandlamp.app/{canon}">
+<meta property="og:image" content="https://wordandlamp.app/assets/img/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Word &amp; Lamp: free apps for studying and teaching the Bible">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://wordandlamp.app/{canon}">{robots}{schema}
 <meta name="theme-color" content="#EDF1F6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0D1524" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{root}assets/img/favicon.svg" type="image/svg+xml">
@@ -65,7 +71,40 @@ LAYOUT = """<!doctype html>
 </html>
 """
 
+BASE = "https://wordandlamp.app/"
+ORG = {"@type": "Organization", "@id": BASE + "#org", "name": "Word & Lamp", "url": BASE,
+       "logo": BASE + "assets/img/favicon.svg",
+       "description": "Free apps for studying and teaching the Bible, made by a Sunday school teacher in Ohio.",
+       "sameAs": ["https://www.instagram.com/wordandlamp/", "https://www.youtube.com/@WordandLamp",
+                  "https://www.tiktok.com/@wordandlamp"]}
+FREE = {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+# Structured data (schema.org) for search engines and AI assistants, keyed by each page's "nav" value.
+SCHEMA = {
+    "home": [ORG, {"@type": "WebSite", "@id": BASE + "#site", "name": "Word & Lamp", "url": BASE, "publisher": {"@id": BASE + "#org"}}],
+    "davar": [{"@type": "WebApplication", "name": "Davar", "alternateName": "Davar Hebrew", "url": "https://davarhebrew.app/",
+               "description": "A free app for learning to read the Hebrew Bible from zero: picture-and-audio lessons, spaced review, a speaking coach, "
+                              "letter tracing and writing practice, tap-to-gloss Scripture, an AI tutor, and a hands-free Drive mode.",
+               "applicationCategory": "EducationalApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": True,
+               "offers": FREE, "inLanguage": "en", "about": ["Biblical Hebrew", "Hebrew alphabet", "Genesis 1"],
+               "image": "https://davarhebrew.app/img/og-image.jpg", "publisher": {"@id": BASE + "#org"}, "mainEntityOfPage": BASE + "davar/"}],
+    "blm": [{"@type": "WebApplication", "name": "Bible Lesson Manager", "url": "https://biblelesson.app/",
+             "description": "A free app for planning Bible studies and weekly Sunday school lessons, with a Teach Mode the class follows "
+                            "on their phones and slides for a TV.",
+             "applicationCategory": "EducationalApplication", "operatingSystem": "Any (web browser)", "isAccessibleForFree": True,
+             "offers": FREE, "inLanguage": "en", "publisher": {"@id": BASE + "#org"}, "mainEntityOfPage": BASE + "lesson-manager/"}],
+}
+
+def faq_schema(body):
+    """Questions written as <details class="faq"><summary>Q</summary>A</details> also become FAQPage data."""
+    qa = []
+    for q, a in re.findall(r'<details class="faq"><summary>(.*?)</summary>(.*?)</details>', body, re.S):
+        text = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", h)).replace("&amp;", "&").strip()
+        qa.append({"@type": "Question", "name": text(q), "acceptedAnswer": {"@type": "Answer", "text": text(a)}})
+    return [{"@type": "FAQPage", "mainEntity": qa}] if qa else []
+
 def build():
+    today = datetime.date.today().isoformat()
+    urls = []
     for src in sorted((ROOT / "src").glob("*.html")):
         head, body = src.read_text(encoding="utf-8").split("\n---\n", 1)
         meta = dict(re.match(r"(\w+):\s*(.*)", line).groups() for line in head.strip().splitlines())
@@ -78,11 +117,22 @@ def build():
         footnav = "".join('<a href="{}{}">{}</a>'.format(root, href, label) for href, label, _ in NAV)
         body = body.replace("{root}", root).replace("{give}", GIVE).replace("{heart}", HEART)
         canon = meta["path"].replace("index.html", "")
-        html = LAYOUT.format(canon=canon, title=meta["title"], desc=meta["desc"], root=root, home="" if root else "./", site=SITE,
+        graph = SCHEMA.get(meta.get("nav"), []) + faq_schema(body)
+        schema = ('\n<script type="application/ld+json">\n' + json.dumps({"@context": "https://schema.org", "@graph": graph}, indent=1, ensure_ascii=False)
+                  + "\n</script>") if graph else ""
+        robots = '\n<meta name="robots" content="noindex">' if meta["path"] == "404.html" else ""
+        if meta["path"] != "404.html":
+            urls.append(BASE + canon)
+        html = LAYOUT.format(canon=canon, schema=schema, robots=robots, title=meta["title"], desc=meta["desc"], root=root, home="" if root else "./", site=SITE,
                              nav=nav, footnav=footnav, give=GIVE, heart=HEART, body=body.strip())
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(html, encoding="utf-8")
         print("built", meta["path"])
+    # The sitemap lists every page; lastmod is the day of the build.
+    (ROOT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join("<url><loc>{}</loc><lastmod>{}</lastmod></url>\n".format(u, today) for u in sorted(urls, key=len))
+        + "</urlset>\n", encoding="utf-8")
+    print("built sitemap.xml")
 
 if __name__ == "__main__":
     build()

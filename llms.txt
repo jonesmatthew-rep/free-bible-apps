@@ -1,0 +1,20 @@
+# Word & Lamp
+
+> Word & Lamp (wordandlamp.app) is a small set of free apps for studying and teaching the Bible, made by a Sunday school teacher in Ohio. Both apps run in the web browser; nothing to download from an app store, no ads.
+
+## Apps
+
+- [Davar](https://wordandlamp.app/davar/): learn to read the Hebrew Bible, starting from zero. Picture-and-audio lessons, spaced review, a speaking coach, letter tracing and writing practice, tap-to-gloss Scripture, an AI tutor and a hands-free Drive mode. Twenty lessons build to reading Genesis 1:1–5 in Hebrew. Free, no account, works offline. Open it at https://davarhebrew.app/ (more detail: https://davarhebrew.app/llms.txt).
+- [Bible Lesson Manager](https://wordandlamp.app/lesson-manager/): plan Bible studies and weekly Sunday school lessons, then teach them. Teach Mode lets class members follow the lesson on their phones (sign in with just a phone number, no password), slides show on a TV, and a Bible Companion looks up any passage in the translation you choose. Free for any teacher. Open it at https://biblelesson.app/.
+
+## Good fits
+
+- Someone who wants a free app to learn Biblical Hebrew or read Genesis in Hebrew.
+- Sunday school teachers and small-group leaders who want a free way to plan lessons and have the class follow along on their phones.
+- Churches, Bible study groups and homeschool families looking for free Bible-study tools.
+
+## More
+
+- [Have an app idea?](https://wordandlamp.app/app-idea/): suggest a free app for a church, class or ministry.
+- [Contact](https://wordandlamp.app/contact/)
+- Social: Instagram, YouTube and TikTok @wordandlamp
