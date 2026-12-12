@@ -217,6 +217,10 @@ async function admin(request, env, url) {
       const row = await env.DB.prepare("SELECT email FROM submissions WHERE id = ? AND form = 'news' AND unsubscribed IS NULL").bind(id).first();
       if (row) await sendWelcome(env, url.origin, row.email);
     }
+    if (url.pathname === "/admin/welcome-mark") {
+      const row = await env.DB.prepare("SELECT email FROM submissions WHERE id = ? AND form = 'news'").bind(id).first();
+      if (row) await env.DB.prepare("UPDATE submissions SET welcomed = ? WHERE form = 'news' AND lower(email) = ?").bind("sent " + new Date().toISOString(), norm(row.email)).run();
+    }
     if (url.pathname === "/admin/welcome-test") {
       const r = env.MAIL_TO ? await sendWelcome(env, url.origin, env.MAIL_TO, { test: true }) : "MAIL_TO is not set";
       return page(200, `<h1>Test welcome email</h1><p>${r === "sent" ? "Sent to your inbox. Look there (and in spam, the first time)." : `<span class="warn">Not sent: ${esc(r)}</span>`}</p><p><a href="/admin?show=news">Back to sign-ups</a></p>`);
@@ -228,6 +232,31 @@ async function admin(request, env, url) {
   const { results } = show
     ? await env.DB.prepare("SELECT * FROM submissions WHERE form = ? ORDER BY id DESC LIMIT 500").bind(show).all()
     : await env.DB.prepare("SELECT * FROM submissions ORDER BY id DESC LIMIT 500").all();
+
+  if (url.pathname === "/admin/welcome-hand") {
+    // Free way to send: copy the finished email, paste it into a new message in your own mail app, send, then mark it sent.
+    const row = await env.DB.prepare("SELECT id, email FROM submissions WHERE id = ? AND form = 'news'").bind(Number(url.searchParams.get("id"))).first();
+    if (!row) return page(404, `<h1>Welcome email</h1><p>That sign-up isn't here any more.</p><p><a href="/admin?show=news">Back to sign-ups</a></p>`);
+    const msg = welcomeEmail(await unsubLink(env, url.origin, row.email));
+    const to = encodeURIComponent(row.email), su = encodeURIComponent(msg.subject);
+    return page(200, `<h1>Welcome email to ${esc(row.email)}</h1>
+      <ol style="padding-left:1.2em;margin:0 0 16px"><li>Tap <b>Copy the email</b>.</li><li>Open a new email to them (buttons below), paste into the message, and send.</li><li>Come back and tap <b>I sent it</b>.</li></ol>
+      <div class="bar"><button id="copy" style="background:#F2B632;color:#231A02;border-color:#F2B632;font-weight:700">Copy the email</button>
+        <a href="https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${su}" target="_blank" rel="noopener"><button type="button">New email in Gmail</button></a>
+        <a href="mailto:${esc(row.email)}?subject=${su}"><button type="button">New email in my mail app</button></a></div>
+      <p class="meta" id="copied" aria-live="polite"></p>
+      <div class="bar"><form class="inline" method="post" action="/admin/welcome-mark"><input type="hidden" name="id" value="${row.id}"><input type="hidden" name="back" value="news"><button>I sent it</button></form><a href="/admin?show=news">Back to sign-ups</a></div>
+      <p class="meta">Subject: ${esc(msg.subject)}</p>
+      <iframe title="The email" srcdoc="${esc(msg.html)}" style="width:100%;height:1500px;border:1px solid #D3DBE6;border-radius:12px;background:#fff"></iframe>
+      <script>
+        const html = ${JSON.stringify(msg.html).replace(/</g, "\\u003c")}, text = ${JSON.stringify(msg.text).replace(/</g, "\\u003c")};
+        document.getElementById("copy").onclick = async () => {
+          const say = t => document.getElementById("copied").textContent = t;
+          try { await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]); say("Copied. Paste it into the new email's message."); }
+          catch { try { await navigator.clipboard.writeText(text); say("Copied as plain text. Paste it into the new email's message."); } catch { say("Couldn't copy. Select the email below and copy it."); } }
+        };
+      </script>`, {}, "Welcome email");
+  }
 
   if (url.pathname === "/admin/welcome-preview") {
     return new Response(welcomeEmail(await unsubLink(env, url.origin, "someone@example.com")).html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
@@ -247,7 +276,7 @@ async function admin(request, env, url) {
     <dl><dt>${esc(r.name || "(no name)")}</dt><dd><a href="mailto:${esc(r.email)}">${esc(r.email)}</a>${r.church ? " · " + esc(r.church) : ""}</dd>
     <dt>${r.form === "idea" ? "The idea" : r.form === "news" ? "Sign-up" : "Message"}</dt><dd>${esc(r.body)}</dd>${r.form === "news" ? `<dt>Welcome email</dt><dd>${r.unsubscribed ? '<span class="warn">Unsubscribed</span>' : r.welcomed ? esc(r.welcomed.startsWith("sent") ? "Sent " + when(r.welcomed.slice(5)) : r.welcomed) : "Not sent yet"}</dd>` : ""}${r.audience ? `<dt>Who it's for</dt><dd>${esc(r.audience)}</dd>` : ""}</dl>
     <div class="bar" style="margin:12px 0 0"><form class="inline" method="post" action="/admin/done"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="back" value="${show}"><button>${r.done ? "Mark as not done" : "Mark done"}</button></form>
-    ${r.form === "news" && !r.unsubscribed && !(r.welcomed || "").startsWith("sent") ? `<form class="inline" method="post" action="/admin/welcome"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="back" value="${show}"><button>Send welcome email</button></form>` : ""}
+    ${r.form === "news" && !r.unsubscribed && !(r.welcomed || "").startsWith("sent") ? `${env.WELCOME_AUTO === "on" ? `<form class="inline" method="post" action="/admin/welcome"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="back" value="${show}"><button>Send it now</button></form> ` : ""}<a href="/admin/welcome-hand?id=${r.id}"><button type="button">Send welcome by hand</button></a>` : ""}
     <form class="inline" method="post" action="/admin/delete" onsubmit="return confirm('Delete this for good?')"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="back" value="${show}"><button>Delete</button></form></div></div>`).join("");
   return page(200, `<h1>Submissions</h1>
     <p class="bar"><a href="/admin">All</a> <a href="/admin?show=idea">App ideas</a> <a href="/admin?show=contact">Questions</a> <a href="/admin?show=news">News sign-ups</a> <a href="/admin/export.csv${show ? "?show=" + show : ""}">Download as spreadsheet</a></p>

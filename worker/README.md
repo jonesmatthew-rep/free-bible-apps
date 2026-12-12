@@ -37,8 +37,10 @@ saved to a database, then emailed to the site owner. Both are on Cloudflare's fr
 New "Hear what's next" sign-ups can get a welcome email with a free sample lesson (Genesis 1:6). The wording
 is in `src/welcome.js`.
 
-- `/admin?show=news` has **Preview the welcome email**, **Send me a test** (goes to `MAIL_TO`), and a
-  **Send welcome email** button on each sign-up that hasn't had one. Each sign-up shows whether it was sent.
+- **Free, by hand (the current setup)**: in `/admin?show=news`, tap **Send welcome by hand** on a sign-up. Tap
+  **Copy the email**, open a new email to them (Gmail or your mail app), paste, send, then tap **I sent it**.
+- `/admin?show=news` also has **Preview the welcome email** and **Send me a test** (goes to `MAIL_TO`). Each
+  sign-up shows whether its welcome was sent.
 - **Automatic sending**: set `WELCOME_AUTO = "on"` in `wrangler.toml`. Each address is welcomed once.
 - **Plan**: Cloudflare's free Workers plan only emails verified addresses, so the test works but welcomes to
   sign-ups come back "not sent: E_RECIPIENT_PLAN_RESTRICTED". Workers Paid ($5/month) includes 3,000 emails a month.
