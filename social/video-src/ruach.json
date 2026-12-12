@@ -1,0 +1,7 @@
+[
+{"dur":4,"audio":"ruach.mp3","delay":0.4,"html":"<div class='kicker'>ONE HEBREW WORD, THREE MEANINGS</div><div class='heb'>רוּחַ</div><div class='tr'>ruach</div>"},
+{"dur":4,"html":"<img class='pic' src='ruach.webp'><div class='en'>wind · breath · spirit</div>"},
+{"dur":9.5,"audio":"gen1-2.mp3","html":"<div class='kicker'>GENESIS 1:2</div><div class='heb s' style='font-size:72px'>וְהָאָרֶץ הָיְתָה תֹהוּ וָבֹהוּ וְחֹשֶׁךְ עַל־פְּנֵי תְהוֹם וְרוּחַ אֱלֹהִים מְרַחֶפֶת עַל־פְּנֵי הַמָּיִם</div><div class='en s'>“…and the Spirit of God was hovering over the face of the waters.”</div>"},
+{"dur":6,"html":"<div class='kicker'>JOHN 3:8</div><div class='en s'>“The wind bloweth where it listeth, and thou hearest the sound thereof, but canst not tell whence it cometh, and whither it goeth: so is every one that is born of the Spirit.”</div><div class='ref'>(KJV)</div>"},
+{"dur":4.5,"html":"<img class='icon' src='davar-icon.png'><h1>Learn to read the Bible in Hebrew</h1><div class='ref'>Free · No ads · No account</div><div class='url'>davarhebrew.app</div>"}
+]
