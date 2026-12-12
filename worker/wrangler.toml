@@ -24,6 +24,12 @@ simple = { limit = 5, period = 60 }
 # The address notifications are sent from. Its domain must have email turned on in Cloudflare.
 MAIL_FROM = "forms@wordandlamp.app"
 
+# Welcome email for news sign-ups (src/welcome.js). "on" sends it automatically to each new sign-up.
+# Leave "off" until the account is on Workers Paid: the free plan only delivers to verified addresses.
+WELCOME_AUTO = "off"
+WELCOME_FROM = "hello@wordandlamp.app"
+WELCOME_REPLY_TO = "hello@wordandlamp.app"
+
 # Set these in the Cloudflare dashboard (Settings > Variables and Secrets), never here:
 #   MAIL_TO          (secret) the inbox that receives submissions
 #   ADMIN_KEY        (secret) the password for the /admin list
