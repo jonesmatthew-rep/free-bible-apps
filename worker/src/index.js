@@ -9,15 +9,21 @@ const ALLOWED_ORIGINS = [
   "https://wordandlamp.app",
   "https://www.wordandlamp.app",
   "https://jonesmatthew-rep.github.io",
-  "http://localhost:8080"
+  "https://davarhebrew.app",
+  "http://localhost:8080",
+  "http://localhost:8000"
 ];
 
 // name: [max length, required]
 const FORMS = {
   contact: { label: "Question", fields: { name: [120, true], email: [200, true], message: [5000, true] } },
-  idea: { label: "App idea", fields: { name: [120, true], email: [200, true], church: [200, false], idea: [5000, true], audience: [2000, true] } }
+  idea: { label: "App idea", fields: { name: [120, true], email: [200, true], church: [200, false], idea: [5000, true], audience: [2000, true] } },
+  // "Keep me posted" sign-ups, e.g. from Davar's course-complete screen. Email only; app says where it came from.
+  // A one-box form with autofill can be sent in a couple of seconds, so its time trap is shorter.
+  news: { label: "News signup", minMs: 1000, fields: { email: [200, true], app: [60, false] } }
 };
-const FIELD_LABELS = { name: "Name", email: "Email", church: "Church or ministry", message: "Message", idea: "The idea", audience: "Who it's for" };
+const TAGS = { idea: "App idea", contact: "Question", news: "News signup" };
+const FIELD_LABELS = { app: "From", name: "Name", email: "Email", church: "Church or ministry", message: "Message", idea: "The idea", audience: "Who it's for" };
 const MIN_MS_ON_PAGE = 3000;   // people take longer than this to fill in a form; scripts usually don't
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -65,7 +71,7 @@ async function submit(request, env, cors) {
 
   // Quiet spam traps: a hidden field people never see, and a form filled in faster than a person could.
   // Both get a normal "sent" reply so a script learns nothing.
-  if (data.website || !(Number(data.elapsed) >= MIN_MS_ON_PAGE)) return reply(200, { ok: true });
+  if (data.website || !(Number(data.elapsed) >= (form.minMs ?? MIN_MS_ON_PAGE))) return reply(200, { ok: true });
 
   const v = {};
   for (const [key, [max, required]] of Object.entries(form.fields)) {
@@ -86,10 +92,10 @@ async function submit(request, env, cors) {
 
   await ready(env);
   const now = new Date().toISOString();
-  const body = data.form === "idea" ? v.idea : v.message;
+  const body = data.form === "idea" ? v.idea : data.form === "news" ? `Wants news${v.app ? " (signed up in " + v.app + ")" : ""}` : v.message;
   const saved = await env.DB.prepare(
     "INSERT INTO submissions (created_at, form, name, email, church, body, audience, page) VALUES (?,?,?,?,?,?,?,?)")
-    .bind(now, data.form, v.name, v.email, v.church || "", body, v.audience || "", String(data.page || "").slice(0, 300)).run();
+    .bind(now, data.form, v.name || "", v.email, v.church || "", body, v.audience || "", String(data.page || "").slice(0, 300)).run();
   const id = saved.meta.last_row_id;
 
   // Email is best-effort: the submission is already saved.
@@ -101,8 +107,8 @@ async function submit(request, env, cors) {
         to: env.MAIL_TO,
         from: env.MAIL_FROM,
         replyTo: v.email,
-        subject: `${form.label} from ${v.name.replace(/[\r\n]+/g, " ").slice(0, 80)} (Word & Lamp)`,
-        text: `${lines.join("\n\n")}\n\n--\nReply to this email to answer ${v.name}.\nAll submissions: ${adminUrl}`
+        subject: `${form.label} from ${(v.name || v.email).replace(/[\r\n]+/g, " ").slice(0, 80)} (Word & Lamp)`,
+        text: `${lines.join("\n\n")}\n\n--\nReply to this email to answer ${v.name || v.email}.\nAll submissions: ${adminUrl}`
       });
       await env.DB.prepare("UPDATE submissions SET emailed = 1 WHERE id = ?").bind(id).run();
     } catch (err) {
@@ -145,7 +151,7 @@ async function admin(request, env, url) {
     return new Response(null, { status: 303, headers: { Location: "/admin" + (f.get("back") ? "?show=" + encodeURIComponent(f.get("back")) : "") } });
   }
 
-  const show = ["idea", "contact"].includes(url.searchParams.get("show")) ? url.searchParams.get("show") : "";
+  const show = Object.keys(TAGS).includes(url.searchParams.get("show")) ? url.searchParams.get("show") : "";
   const { results } = show
     ? await env.DB.prepare("SELECT * FROM submissions WHERE form = ? ORDER BY id DESC LIMIT 500").bind(show).all()
     : await env.DB.prepare("SELECT * FROM submissions ORDER BY id DESC LIMIT 500").all();
@@ -160,13 +166,13 @@ async function admin(request, env, url) {
 
   const when = iso => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" });
   const items = results.map(r => `<div class="item${r.done ? " done" : ""}">
-    <p class="meta"><span class="tag ${r.form}">${r.form === "idea" ? "App idea" : "Question"}</span> ${esc(when(r.created_at))}${r.emailed ? "" : ' <span class="warn">not emailed</span>'}</p>
-    <dl><dt>${esc(r.name)}</dt><dd><a href="mailto:${esc(r.email)}">${esc(r.email)}</a>${r.church ? " · " + esc(r.church) : ""}</dd>
-    <dt>${r.form === "idea" ? "The idea" : "Message"}</dt><dd>${esc(r.body)}</dd>${r.audience ? `<dt>Who it's for</dt><dd>${esc(r.audience)}</dd>` : ""}</dl>
+    <p class="meta"><span class="tag ${r.form}">${esc(TAGS[r.form] || r.form)}</span> ${esc(when(r.created_at))}${r.emailed ? "" : ' <span class="warn">not emailed</span>'}</p>
+    <dl><dt>${esc(r.name || "(no name)")}</dt><dd><a href="mailto:${esc(r.email)}">${esc(r.email)}</a>${r.church ? " · " + esc(r.church) : ""}</dd>
+    <dt>${r.form === "idea" ? "The idea" : r.form === "news" ? "Sign-up" : "Message"}</dt><dd>${esc(r.body)}</dd>${r.audience ? `<dt>Who it's for</dt><dd>${esc(r.audience)}</dd>` : ""}</dl>
     <div class="bar" style="margin:12px 0 0"><form class="inline" method="post" action="/admin/done"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="back" value="${show}"><button>${r.done ? "Mark as not done" : "Mark done"}</button></form>
     <form class="inline" method="post" action="/admin/delete" onsubmit="return confirm('Delete this for good?')"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="back" value="${show}"><button>Delete</button></form></div></div>`).join("");
   return page(200, `<h1>Submissions</h1>
-    <p class="bar"><a href="/admin">All</a> <a href="/admin?show=idea">App ideas</a> <a href="/admin?show=contact">Questions</a> <a href="/admin/export.csv${show ? "?show=" + show : ""}">Download as spreadsheet</a></p>
+    <p class="bar"><a href="/admin">All</a> <a href="/admin?show=idea">App ideas</a> <a href="/admin?show=contact">Questions</a> <a href="/admin?show=news">News sign-ups</a> <a href="/admin/export.csv${show ? "?show=" + show : ""}">Download as spreadsheet</a></p>
     ${items || "<p>Nothing has come in yet.</p>"}`);
 }
 

@@ -1,6 +1,7 @@
 # Forms backend
 
-A small Cloudflare Worker behind wordandlamp.app's Contact and "Have an app idea?" forms. Each submission is
+A small Cloudflare Worker behind wordandlamp.app's Contact and "Have an app idea?" forms, and the
+"Hear what's next" news sign-up on Davar's course-complete screen (davarhebrew.app/#finish). Each submission is
 saved to a database, then emailed to the site owner. Both are on Cloudflare's free plan.
 
 - Forms post to `https://forms.wordandlamp.app/submit`
@@ -28,7 +29,7 @@ saved to a database, then emailed to the site owner. Both are on Cloudflare's fr
 - A submission is saved first and emailed second. If email ever fails, nothing is lost: it's in
   `/admin`, marked "not emailed."
 - Replying to a notification email replies to the person who wrote.
-- `/admin` lists submissions newest first, filters questions from app ideas, marks items done, deletes,
+- `/admin` lists submissions newest first, filters questions, app ideas, and news sign-ups, marks items done, deletes,
   and downloads everything as a spreadsheet (CSV).
 
 ## Spam protection
