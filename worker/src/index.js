@@ -2,8 +2,14 @@
 // The site's Contact and "Have an app idea?" forms post here. Each submission is saved to the D1
 // database first, then emailed to the site owner. If the email fails, the submission is still in the list at /admin.
 //
+// News sign-ups can also get a welcome email (src/welcome.js): automatically when WELCOME_AUTO is "on", or one at a
+// time from /admin. Sending to sign-ups needs the Workers Paid plan; on the free plan Cloudflare only delivers to
+// verified addresses, so "Send me a test" in /admin works there but welcomes to sign-ups come back "not sent".
+//
 // Secrets (set in the Cloudflare dashboard): MAIL_TO, ADMIN_KEY, TURNSTILE_SECRET (optional).
-// Vars (wrangler.toml): MAIL_FROM.
+// Vars (wrangler.toml): MAIL_FROM, WELCOME_AUTO, WELCOME_FROM, WELCOME_REPLY_TO.
+
+import { welcomeEmail } from "./welcome.js";
 
 const ALLOWED_ORIGINS = [
   "https://wordandlamp.app",
@@ -28,8 +34,8 @@ const MIN_MS_ON_PAGE = 3000;   // people take longer than this to fill in a form
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const json = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
-const page = (status, body, headers = {}) => new Response(
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Submissions</title><style>
+const page = (status, body, headers = {}, title = "Submissions") => new Response(
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>
   body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#EDF1F6;color:#14213A}main{max-width:860px;margin:0 auto;padding:20px}
   h1{font-size:1.5rem}a{color:#1B4F9C}.item{background:#fff;border:1px solid #D3DBE6;border-radius:12px;padding:16px;margin:0 0 14px}
   .item.done{opacity:.6}.meta{color:#536079;font-size:.9rem;margin:0 0 8px}.tag{display:inline-block;border-radius:99px;padding:1px 10px;font-weight:700;font-size:.85rem;background:#DCEBE7;color:#1F6F66}
@@ -45,6 +51,58 @@ async function ready(env) {
     id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, form TEXT NOT NULL,
     name TEXT, email TEXT, church TEXT, body TEXT, audience TEXT, page TEXT,
     emailed INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0)`).run();
+  // Added for the welcome email: when it went out (or why it didn't), and unsubscribes.
+  for (const col of ["welcomed TEXT", "unsubscribed TEXT"]) {
+    try { await env.DB.prepare(`ALTER TABLE submissions ADD COLUMN ${col}`).run(); } catch { /* already there */ }
+  }
+}
+
+/* ---------- Welcome email and unsubscribe ---------- */
+async function hmac(env, text) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode("unsub:" + (env.ADMIN_KEY || "")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text));
+  return [...new Uint8Array(sig)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+const norm = e => String(e || "").trim().toLowerCase();
+async function unsubLink(env, origin, email) {
+  return `${origin}/unsubscribe?e=${encodeURIComponent(norm(email))}&t=${await hmac(env, norm(email))}`;
+}
+
+// Sends the welcome to one address and records the result on every sign-up row for it. Returns "sent" or an error code.
+async function sendWelcome(env, origin, email, { test = false } = {}) {
+  if (!env.EMAIL) return "no email binding";
+  const unsub = await unsubLink(env, origin, email);
+  const msg = welcomeEmail(unsub);
+  let result = "sent";
+  try {
+    await env.EMAIL.send({
+      to: email, from: { email: env.WELCOME_FROM || "hello@wordandlamp.app", name: "Word and Lamp" },
+      replyTo: env.WELCOME_REPLY_TO || "hello@wordandlamp.app",
+      subject: (test ? "[Test] " : "") + msg.subject, text: msg.text, html: msg.html,
+      headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
+    });
+  } catch (err) {
+    result = (err && err.code) || "failed";
+    console.error("Welcome email failed", result, err && err.message);
+  }
+  if (!test) await env.DB.prepare("UPDATE submissions SET welcomed = ? WHERE form = 'news' AND lower(email) = ?")
+    .bind(result === "sent" ? "sent " + new Date().toISOString() : "not sent: " + result, norm(email)).run();
+  return result;
+}
+
+async function unsubscribe(request, env, url) {
+  const e = norm(url.searchParams.get("e")), t = url.searchParams.get("t") || "";
+  const ok = !!(e && env.ADMIN_KEY && env.DB && t === await hmac(env, e));
+  const show = (status, inner) => page(status, inner, {}, "Unsubscribe · Word and Lamp");
+  if (!ok) return show(400, "<h1>Unsubscribe</h1><p>That link isn't complete. Reply to any of our emails and we'll take you off by hand.</p>");
+  if (request.method === "POST") {
+    // Mail apps' one-click unsubscribe button posts here too (List-Unsubscribe-Post).
+    await ready(env);
+    await env.DB.prepare("UPDATE submissions SET unsubscribed = ? WHERE form = 'news' AND lower(email) = ? AND unsubscribed IS NULL").bind(new Date().toISOString(), e).run();
+    return show(200, `<h1>You're unsubscribed</h1><p>${esc(e)} won't get any more emails from Word and Lamp. Davar keeps working just the same.</p><p><a href="https://davarhebrew.app">Back to Davar</a></p>`);
+  }
+  // A plain visit only asks, so mail scanners that open links don't unsubscribe anyone.
+  return show(200, `<h1>Unsubscribe</h1><p>Stop emails to <b>${esc(e)}</b>?</p><form method="post"><button>Yes, unsubscribe me</button></form>`);
 }
 
 async function sha(text) {
@@ -98,6 +156,13 @@ async function submit(request, env, cors) {
     .bind(now, data.form, v.name || "", v.email, v.church || "", body, v.audience || "", String(data.page || "").slice(0, 300)).run();
   const id = saved.meta.last_row_id;
 
+  // Welcome email for news sign-ups, once per address, when switched on.
+  if (data.form === "news" && env.WELCOME_AUTO === "on") {
+    const prior = await env.DB.prepare("SELECT 1 FROM submissions WHERE form = 'news' AND lower(email) = ? AND id <> ? AND (welcomed LIKE 'sent%' OR unsubscribed IS NOT NULL) LIMIT 1")
+      .bind(norm(v.email), id).first();
+    if (!prior) await sendWelcome(env, new URL(request.url).origin, v.email);
+  }
+
   // Email is best-effort: the submission is already saved.
   if (env.EMAIL && env.MAIL_TO && env.MAIL_FROM) {
     const lines = Object.keys(form.fields).filter(k => v[k]).map(k => `${FIELD_LABELS[k]}:\n${v[k]}`);
@@ -148,6 +213,18 @@ async function admin(request, env, url) {
     const id = Number(f.get("id"));
     if (url.pathname === "/admin/done") await env.DB.prepare("UPDATE submissions SET done = 1 - done WHERE id = ?").bind(id).run();
     if (url.pathname === "/admin/delete") await env.DB.prepare("DELETE FROM submissions WHERE id = ?").bind(id).run();
+    if (url.pathname === "/admin/welcome") {
+      const row = await env.DB.prepare("SELECT email FROM submissions WHERE id = ? AND form = 'news' AND unsubscribed IS NULL").bind(id).first();
+      if (row) await sendWelcome(env, url.origin, row.email);
+    }
+    if (url.pathname === "/admin/welcome-mark") {
+      const row = await env.DB.prepare("SELECT email FROM submissions WHERE id = ? AND form = 'news'").bind(id).first();
+      if (row) await env.DB.prepare("UPDATE submissions SET welcomed = ? WHERE form = 'news' AND lower(email) = ?").bind("sent " + new Date().toISOString(), norm(row.email)).run();
+    }
+    if (url.pathname === "/admin/welcome-test") {
+      const r = env.MAIL_TO ? await sendWelcome(env, url.origin, env.MAIL_TO, { test: true }) : "MAIL_TO is not set";
+      return page(200, `<h1>Test welcome email</h1><p>${r === "sent" ? "Sent to your inbox. Look there (and in spam, the first time)." : `<span class="warn">Not sent: ${esc(r)}</span>`}</p><p><a href="/admin?show=news">Back to sign-ups</a></p>`);
+    }
     return new Response(null, { status: 303, headers: { Location: "/admin" + (f.get("back") ? "?show=" + encodeURIComponent(f.get("back")) : "") } });
   }
 
@@ -156,11 +233,40 @@ async function admin(request, env, url) {
     ? await env.DB.prepare("SELECT * FROM submissions WHERE form = ? ORDER BY id DESC LIMIT 500").bind(show).all()
     : await env.DB.prepare("SELECT * FROM submissions ORDER BY id DESC LIMIT 500").all();
 
+  if (url.pathname === "/admin/welcome-hand") {
+    // Free way to send: copy the finished email, paste it into a new message in your own mail app, send, then mark it sent.
+    const row = await env.DB.prepare("SELECT id, email FROM submissions WHERE id = ? AND form = 'news'").bind(Number(url.searchParams.get("id"))).first();
+    if (!row) return page(404, `<h1>Welcome email</h1><p>That sign-up isn't here any more.</p><p><a href="/admin?show=news">Back to sign-ups</a></p>`);
+    const msg = welcomeEmail(await unsubLink(env, url.origin, row.email));
+    const to = encodeURIComponent(row.email), su = encodeURIComponent(msg.subject);
+    return page(200, `<h1>Welcome email to ${esc(row.email)}</h1>
+      <ol style="padding-left:1.2em;margin:0 0 16px"><li>Tap <b>Copy the email</b>.</li><li>Open a new email to them (buttons below), paste into the message, and send.</li><li>Come back and tap <b>I sent it</b>.</li></ol>
+      <div class="bar"><button id="copy" style="background:#F2B632;color:#231A02;border-color:#F2B632;font-weight:700">Copy the email</button>
+        <a href="https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${su}" target="_blank" rel="noopener"><button type="button">New email in Gmail</button></a>
+        <a href="mailto:${esc(row.email)}?subject=${su}"><button type="button">New email in my mail app</button></a></div>
+      <p class="meta" id="copied" aria-live="polite"></p>
+      <div class="bar"><form class="inline" method="post" action="/admin/welcome-mark"><input type="hidden" name="id" value="${row.id}"><input type="hidden" name="back" value="news"><button>I sent it</button></form><a href="/admin?show=news">Back to sign-ups</a></div>
+      <p class="meta">Subject: ${esc(msg.subject)}</p>
+      <iframe title="The email" srcdoc="${esc(msg.html)}" style="width:100%;height:1500px;border:1px solid #D3DBE6;border-radius:12px;background:#fff"></iframe>
+      <script>
+        const html = ${JSON.stringify(msg.html).replace(/</g, "\\u003c")}, text = ${JSON.stringify(msg.text).replace(/</g, "\\u003c")};
+        document.getElementById("copy").onclick = async () => {
+          const say = t => document.getElementById("copied").textContent = t;
+          try { await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]); say("Copied. Paste it into the new email's message."); }
+          catch { try { await navigator.clipboard.writeText(text); say("Copied as plain text. Paste it into the new email's message."); } catch { say("Couldn't copy. Select the email below and copy it."); } }
+        };
+      </script>`, {}, "Welcome email");
+  }
+
+  if (url.pathname === "/admin/welcome-preview") {
+    return new Response(welcomeEmail(await unsubLink(env, url.origin, "someone@example.com")).html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+  }
+
   if (url.pathname === "/admin/export.csv") {
     // A leading ' keeps spreadsheet programs from treating a submission as a formula.
     const cell = s => { const t = String(s ?? ""); return `"${(/^[=+\-@]/.test(t) ? "'" + t : t).replace(/"/g, '""')}"`; };
-    const rows = [["id", "received", "form", "name", "email", "church", "text", "who_for", "emailed", "done"].join(",")]
-      .concat(results.map(r => [r.id, r.created_at, r.form, r.name, r.email, r.church, r.body, r.audience, r.emailed, r.done].map(cell).join(",")));
+    const rows = [["id", "received", "form", "name", "email", "church", "text", "who_for", "emailed", "done", "welcome", "unsubscribed"].join(",")]
+      .concat(results.map(r => [r.id, r.created_at, r.form, r.name, r.email, r.church, r.body, r.audience, r.emailed, r.done, r.welcomed, r.unsubscribed].map(cell).join(",")));
     return new Response(rows.join("\r\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=submissions.csv", "Cache-Control": "no-store" } });
   }
 
@@ -168,11 +274,13 @@ async function admin(request, env, url) {
   const items = results.map(r => `<div class="item${r.done ? " done" : ""}">
     <p class="meta"><span class="tag ${r.form}">${esc(TAGS[r.form] || r.form)}</span> ${esc(when(r.created_at))}${r.emailed ? "" : ' <span class="warn">not emailed</span>'}</p>
     <dl><dt>${esc(r.name || "(no name)")}</dt><dd><a href="mailto:${esc(r.email)}">${esc(r.email)}</a>${r.church ? " · " + esc(r.church) : ""}</dd>
-    <dt>${r.form === "idea" ? "The idea" : r.form === "news" ? "Sign-up" : "Message"}</dt><dd>${esc(r.body)}</dd>${r.audience ? `<dt>Who it's for</dt><dd>${esc(r.audience)}</dd>` : ""}</dl>
+    <dt>${r.form === "idea" ? "The idea" : r.form === "news" ? "Sign-up" : "Message"}</dt><dd>${esc(r.body)}</dd>${r.form === "news" ? `<dt>Welcome email</dt><dd>${r.unsubscribed ? '<span class="warn">Unsubscribed</span>' : r.welcomed ? esc(r.welcomed.startsWith("sent") ? "Sent " + when(r.welcomed.slice(5)) : r.welcomed) : "Not sent yet"}</dd>` : ""}${r.audience ? `<dt>Who it's for</dt><dd>${esc(r.audience)}</dd>` : ""}</dl>
     <div class="bar" style="margin:12px 0 0"><form class="inline" method="post" action="/admin/done"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="back" value="${show}"><button>${r.done ? "Mark as not done" : "Mark done"}</button></form>
+    ${r.form === "news" && !r.unsubscribed && !(r.welcomed || "").startsWith("sent") ? `${env.WELCOME_AUTO === "on" ? `<form class="inline" method="post" action="/admin/welcome"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="back" value="${show}"><button>Send it now</button></form> ` : ""}<a href="/admin/welcome-hand?id=${r.id}"><button type="button">Send welcome by hand</button></a>` : ""}
     <form class="inline" method="post" action="/admin/delete" onsubmit="return confirm('Delete this for good?')"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="back" value="${show}"><button>Delete</button></form></div></div>`).join("");
   return page(200, `<h1>Submissions</h1>
     <p class="bar"><a href="/admin">All</a> <a href="/admin?show=idea">App ideas</a> <a href="/admin?show=contact">Questions</a> <a href="/admin?show=news">News sign-ups</a> <a href="/admin/export.csv${show ? "?show=" + show : ""}">Download as spreadsheet</a></p>
+    ${show === "news" ? `<div class="bar"><a href="/admin/welcome-preview" target="_blank">Preview the welcome email</a><form class="inline" method="post" action="/admin/welcome-test"><button>Send me a test</button></form><span class="meta">Automatic welcome: <b>${env.WELCOME_AUTO === "on" ? "on" : "off"}</b></span></div>` : ""}
     ${items || "<p>Nothing has come in yet.</p>"}`);
 }
 
@@ -195,6 +303,7 @@ export default {
         return json(200, { ok: true, database: !!env.DB, emailBinding: !!env.EMAIL, mailToSet: !!env.MAIL_TO, adminKeySet: !!env.ADMIN_KEY, turnstile: !!env.TURNSTILE_SECRET });
       }
       if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return await admin(request, env, url);
+      if (url.pathname === "/unsubscribe" && (request.method === "GET" || request.method === "POST")) return await unsubscribe(request, env, url);
       return json(404, { error: "Not found." });
     } catch (err) {
       console.error(err);

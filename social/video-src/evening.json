@@ -1,0 +1,8 @@
+[
+{"dur":3.5,"html":"<div class='kicker'>A LITTLE BIBLICAL HEBREW</div><h1>Why does a day in the Bible start in the evening?</h1>"},
+{"dur":3.5,"audio":"erev.mp3","delay":0.3,"html":"<img class='pic' src='erev.webp'><div class='heb s' style='font-size:150px'>עֶרֶב</div><div class='tr'>erev · evening</div>"},
+{"dur":3.5,"audio":"boker.mp3","delay":0.3,"html":"<img class='pic' src='boker.webp'><div class='heb s' style='font-size:150px'>בֹּקֶר</div><div class='tr'>boker · morning</div>"},
+{"dur":9.5,"audio":"gen1-5.mp3","html":"<div class='kicker'>GENESIS 1:5</div><div class='heb s' style='font-size:80px'>וַיִּקְרָא אֱלֹהִים לָאוֹר יוֹם וְלַחֹשֶׁךְ קָרָא לָיְלָה וַיְהִי־עֶרֶב וַיְהִי־בֹקֶר יוֹם אֶחָד</div><div class='en s'>“And there was evening and there was morning, the first day.”</div>"},
+{"dur":4.5,"html":"<div class='en'>Evening, then morning.</div><div class='en s' style='opacity:.85'>That’s why the Sabbath still begins at sundown.</div>"},
+{"dur":4.5,"html":"<img class='icon' src='davar-icon.png'><h1>Learn to read the Bible in Hebrew</h1><div class='ref'>Free · No ads · No account</div><div class='url'>davarhebrew.app</div>"}
+]
